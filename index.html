@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>Nay & Nucknick & Namhwan - เกมรับสี</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{
+  margin:0;
+  font-family:sans-serif;
+  background:#000;
+  color:#fff;
+  overflow:hidden
+}
+
+@keyframes floatText{
+  0%{transform:translateY(0)}
+  50%{transform:translateY(-6px)}
+  100%{transform:translateY(0)}
+}
+.animate{animation: floatText 2s ease-in-out infinite;}
+
+#menu,#game,#end{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center
+}
+
+button{
+  padding:12px 26px;
+  margin:6px;
+  font-size:18px;
+  border:none;
+  border-radius:25px;
+  background:#ff9800;
+  color:#000;
+  cursor:pointer
+}
+
+#score,#time{
+  position:absolute;
+  top:10px;
+  font-size:20px
+}
+#score{left:10px}
+#time{right:10px}
+
+#basket{
+  position:absolute;
+  bottom:20px;
+  width:110px;
+  height:32px;
+  background:#00e676;
+  border-radius:14px
+}
+
+.ball{
+  position:absolute;
+  width:30px;
+  height:30px;
+  border-radius:50%
+}
+.yellow{background:#ffeb3b}
+.red{background:#f44336}
+.green{background:#4caf50}
+
+.legend{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:5px;
+  font-size:18px
+}
+.legend span{
+  width:20px;
+  height:20px;
+  border-radius:50%
+}
+
+.time-buttons{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  justify-content:center
+}
+
+.credit{
+  margin-top:15px;
+  font-size:16px;
+  opacity:.9
+}
+</style>
+</head>
+<body>
+
+<div id="menu">
+  <h1 class="animate">เกมรับสี</h1>
+
+  <div class="legend animate">
+    <span class="yellow"></span> สีเหลือง = เลข 1
+  </div>
+  <div class="legend animate">
+    <span class="red"></span> สีแดง = เลข 2
+  </div>
+  <div class="legend animate">
+    <span class="green"></span> สีเขียว = เลข 3
+  </div>
+
+  <div class="time-buttons">
+    <button onclick="startGame(10)">10 วินาที</button>
+    <button onclick="startGame(20)">20 วินาที</button>
+    <button onclick="startGame(30)">30 วินาที</button>
+  </div>
+
+  <div class="credit">สร้างโดย Nay & Nucknick & Namhwan</div>
+</div>
+
+<div id="game" style="display:none">
+  <div id="score">คะแนน: 0</div>
+  <div id="time">เวลา: 10</div>
+  <div id="basket"></div>
+</div>
+
+<div id="end" style="display:none">
+  <h1>จบเกม</h1>
+  <h2 id="finalScore"></h2>
+  <button onclick="location.reload()">เล่นใหม่</button>
+</div>
+
+<script>
+let score = 0
+let timeLeft = 10
+let gameDuration = 10
+let balls = []
+let gameTimer
+
+const game = document.getElementById("game")
+const basket = document.getElementById("basket")
+const scoreDiv = document.getElementById("score")
+const timeDiv = document.getElementById("time")
+
+function startGame(t){
+  gameDuration = t
+  document.getElementById("menu").style.display = "none"
+  game.style.display = "flex"
+
+  score = 0
+  timeLeft = gameDuration
+  balls = []
+  updateUI()
+
+  for(let i=0;i<gameDuration;i++){
+    setTimeout(spawnBall,i*1000)
+  }
+
+  clearInterval(gameTimer)
+  gameTimer = setInterval(()=>{
+    timeLeft--
+    updateUI()
+    if(timeLeft<=0) endGame()
+  },1000)
+
+  requestAnimationFrame(updateBalls)
+}
+
+function updateUI(){
+  scoreDiv.textContent = "คะแนน: " + score
+  timeDiv.textContent = "เวลา: " + timeLeft
+}
+
+function spawnBall(){
+  const ball = document.createElement("div")
+  ball.className = "ball"
+  const value = Math.floor(Math.random()*3)+1
+  ball.dataset.value = value
+
+  if(value==1) ball.classList.add("yellow")
+  if(value==2) ball.classList.add("red")
+  if(value==3) ball.classList.add("green")
+
+  ball.style.left = Math.random()*(innerWidth-30)+"px"
+  ball.style.top = "-30px"
+  game.appendChild(ball)
+  balls.push(ball)
+}
+
+function updateBalls(){
+  for(let i=balls.length-1;i>=0;i--){
+    const b = balls[i]
+    b.style.top = b.offsetTop + 4 + "px"
+
+    if(checkCatch(b)){
+      score += parseInt(b.dataset.value)
+      updateUI()
+      b.remove()
+      balls.splice(i,1)
+      continue
+    }
+
+    if(b.offsetTop > innerHeight){
+      b.remove()
+      balls.splice(i,1)
+    }
+  }
+  requestAnimationFrame(updateBalls)
+}
+
+function checkCatch(ball){
+  const n = ball.getBoundingClientRect()
+  const b = basket.getBoundingClientRect()
+  return n.bottom >= b.top && n.left < b.right && n.right > b.left
+}
+
+function endGame(){
+  clearInterval(gameTimer)
+  game.style.display = "none"
+  document.getElementById("end").style.display = "flex"
+  document.getElementById("finalScore").textContent = "คะแนนรวม: " + score
+}
+
+document.addEventListener("mousemove",e=>{
+  basket.style.left = e.clientX - 55 + "px"
+})
+
+document.addEventListener("touchmove",e=>{
+  basket.style.left = e.touches[0].clientX - 55 + "px"
+})
+</script>
+
+</body>
+</html>
